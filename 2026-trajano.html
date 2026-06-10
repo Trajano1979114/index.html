@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bolão Copa 2026 - Fase de Grupos</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #0a1f3d; color: #fff; }
+        .container { max-width: 1100px; margin: 0 auto; background: #112b4f; padding: 20px; border-radius: 12px; box-shadow: 0 0 15px rgba(0,0,0,0.5); }
+        input, button { padding: 12px; margin: 8px 0; border-radius: 6px; font-size: 1em; }
+        .large-input { font-size: 1.3em; width: 85%; padding: 18px; }
+        button { background: #00bfff; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0099cc; }
+        button:disabled { background: #555; cursor: not-allowed; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #335; padding: 10px; text-align: center; }
+        th { background: #1e3a6e; }
+        .hidden { display: none; }
+        .tab { display: none; }
+        .active { display: block; }
+        .past { color: #aaa; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 style="text-align:center;">⚽ Bolão da Copa do Mundo 2026</h1>
+        
+        <div id="loginScreen">
+            <div style="text-align:center;">
+                <h2>Entrar no Bolão</h2>
+                <input type="text" id="username" class="large-input" placeholder="Seu nome ou apelido"><br>
+                <input type="password" id="password" class="large-input" placeholder="Senha"><br><br>
+                <button onclick="login()" style="padding:15px 40px; font-size:1.1em;">ENTRAR</button>
+            </div>
+        </div>
+
+        <div id="mainApp" class="hidden">
+            <div style="margin-bottom:20px;">
+                <button onclick="showTab(1)">Meus Palpites</button>
+                <button onclick="showTab(2)">Todos os Jogos</button>
+                <button onclick="showTab(3)">Ranking</button>
+                <button onclick="showTab(4)" id="adminBtn" class="hidden">🔧 Admin</button>
+            </div>
+
+            <div id="tab1" class="tab"><h2>Meus Palpites</h2><div id="palpitesList"></div></div>
+            <div id="tab2" class="tab active"><h2>Todos os Jogos (Fase de Grupos)</h2><table id="jogosTable"><thead><tr><th>Data/Hora</th><th>Jogo</th><th>Seu Palpite</th><th>Ação</th></tr></thead><tbody id="jogosBody"></tbody></table></div>
+            <div id="tab3" class="tab"><h2>🏆 Ranking</h2><table id="rankingTable"><thead><tr><th>Pos</th><th>Participante</th><th>Pontos</th></tr></thead><tbody id="rankingBody"></tbody></table></div>
+            <div id="tab4" class="tab"><h2>Admin - Resultados Reais</h2><table id="adminTable"><thead><tr><th>Data/Hora</th><th>Jogo</th><th>Resultado Real</th><th>Ação</th></tr></thead><tbody id="adminBody"></tbody></table>
+                <button onclick="exportData()">Exportar Backup</button>
+                <button onclick="importData()">Importar Backup</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let jogos = [
+          {"id":1,"data":"11/06","hora":"16:00","casa":"México","fora":"África do Sul"},
+          {"id":2,"data":"11/06","hora":"23:00","casa":"Coreia do Sul","fora":"Tchéquia"},
+          {"id":3,"data":"12/06","hora":"16:00","casa":"Canadá","fora":"Bósnia e Herzegovina"},
+          {"id":4,"data":"12/06","hora":"22:00","casa":"Estados Unidos","fora":"Paraguai"},
+          {"id":5,"data":"13/06","hora":"16:00","casa":"Catar","fora":"Suíça"},
+          {"id":6,"data":"13/06","hora":"19:00","casa":"Brasil","fora":"Marrocos"},
+          {"id":7,"data":"13/06","hora":"22:00","casa":"Haiti","fora":"Escócia"},
+          {"id":8,"data":"14/06","hora":"01:00","casa":"Austrália","fora":"Turquia"},
+          {"id":9,"data":"14/06","hora":"14:00","casa":"Alemanha","fora":"Curaçao"},
+          {"id":10,"data":"14/06","hora":"17:00","casa":"Holanda","fora":"Japão"},
+          {"id":11,"data":"14/06","hora":"20:00","casa":"Costa do Marfim","fora":"Equador"},
+          {"id":12,"data":"14/06","hora":"23:00","casa":"Suécia","fora":"Tunísia"},
+          {"id":13,"data":"15/06","hora":"13:00","casa":"Espanha","fora":"Cabo Verde"},
+          {"id":14,"data":"15/06","hora":"16:00","casa":"Bélgica","fora":"Egito"},
+          {"id":15,"data":"15/06","hora":"19:00","casa":"Arábia Saudita","fora":"Uruguai"},
+          {"id":16,"data":"15/06","hora":"22:00","casa":"Irã","fora":"Nova Zelândia"},
+          {"id":17,"data":"16/06","hora":"16:00","casa":"França","fora":"Senegal"},
+          {"id":18,"data":"16/06","hora":"19:00","casa":"Iraque","fora":"Noruega"},
+          {"id":19,"data":"16/06","hora":"22:00","casa":"Argentina","fora":"Argélia"},
+          {"id":20,"data":"17/06","hora":"01:00","casa":"Áustria","fora":"Jordânia"},
+          {"id":21,"data":"17/06","hora":"13:00","casa":"Inglaterra","fora":"Croácia"},
+          {"id":22,"data":"17/06","hora":"16:00","casa":"Gana","fora":"Panamá"},
+          {"id":23,"data":"17/06","hora":"19:00","casa":"Portugal","fora":"RD Congo"},
+          {"id":24,"data":"17/06","hora":"22:00","casa":"Uzbequistão","fora":"Colômbia"},
+          {"id":25,"data":"18/06","hora":"13:00","casa":"Tchéquia","fora":"África do Sul"},
+          {"id":26,"data":"18/06","hora":"16:00","casa":"Suíça","fora":"Bósnia e Herzegovina"},
+          {"id":27,"data":"18/06","hora":"19:00","casa":"Canadá","fora":"Catar"},
+          {"id":28,"data":"18/06","hora":"22:00","casa":"México","fora":"Coreia do Sul"},
+          {"id":29,"data":"19/06","hora":"16:00","casa":"Brasil","fora":"Haiti"},
+          {"id":30,"data":"19/06","hora":"19:00","casa":"Escócia","fora":"Marrocos"},
+          {"id":31,"data":"19/06","hora":"22:00","casa":"Turquia","fora":"Paraguai"},
+          {"id":32,"data":"20/06","hora":"16:00","casa":"Austrália","fora":"Estados Unidos"},
+          {"id":33,"data":"20/06","hora":"19:00","casa":"Alemanha","fora":"Costa do Marfim"},
+          {"id":34,"data":"20/06","hora":"22:00","casa":"Equador","fora":"Curaçao"},
+          {"id":35,"data":"21/06","hora":"13:00","casa":"Holanda","fora":"Suécia"},
+          {"id":36,"data":"21/06","hora":"16:00","casa":"Tunísia","fora":"Japão"},
+          {"id":37,"data":"21/06","hora":"19:00","casa":"Espanha","fora":"Arábia Saudita"},
+          {"id":38,"data":"21/06","hora":"22:00","casa":"Uruguai","fora":"Cabo Verde"},
+          {"id":39,"data":"22/06","hora":"16:00","casa":"Bélgica","fora":"Irã"},
+          {"id":40,"data":"22/06","hora":"19:00","casa":"Nova Zelândia","fora":"Egito"},
+          {"id":41,"data":"22/06","hora":"22:00","casa":"Noruega","fora":"Senegal"},
+          {"id":42,"data":"23/06","hora":"16:00","casa":"França","fora":"Iraque"},
+          {"id":43,"data":"23/06","hora":"19:00","casa":"Jordânia","fora":"Argélia"},
+          {"id":44,"data":"23/06","hora":"22:00","casa":"Argentina","fora":"Áustria"},
+          {"id":45,"data":"24/06","hora":"13:00","casa":"RD Congo","fora":"Colômbia"},
+          {"id":46,"data":"24/06","hora":"16:00","casa":"Uzbequistão","fora":"Portugal"},
+          {"id":47,"data":"24/06","hora":"19:00","casa":"Panamá","fora":"Croácia"},
+          {"id":48,"data":"24/06","hora":"22:00","casa":"Inglaterra","fora":"Gana"},
+          {"id":49,"data":"24/06","hora":"22:00","casa":"África do Sul","fora":"Coreia do Sul"},
+          {"id":50,"data":"24/06","hora":"22:00","casa":"Tchéquia","fora":"México"},
+          {"id":51,"data":"25/06","hora":"16:00","casa":"Bósnia e Herzegovina","fora":"Catar"},
+          {"id":52,"data":"25/06","hora":"16:00","casa":"Suíça","fora":"Canadá"},
+          {"id":53,"data":"25/06","hora":"19:00","casa":"Marrocos","fora":"Haiti"},
+          {"id":54,"data":"25/06","hora":"19:00","casa":"Escócia","fora":"Brasil"},
+          {"id":55,"data":"25/06","hora":"22:00","casa":"Paraguai","fora":"Austrália"},
+          {"id":56,"data":"25/06","hora":"22:00","casa":"Turquia","fora":"Estados Unidos"},
+          {"id":57,"data":"26/06","hora":"16:00","casa":"Curaçao","fora":"Costa do Marfim"},
+          {"id":58,"data":"26/06","hora":"16:00","casa":"Equador","fora":"Alemanha"},
+          {"id":59,"data":"26/06","hora":"19:00","casa":"Japão","fora":"Suécia"},
+          {"id":60,"data":"26/06","hora":"19:00","casa":"Tunísia","fora":"Holanda"},
+          {"id":61,"data":"26/06","hora":"22:00","casa":"Egito","fora":"Irã"},
+          {"id":62,"data":"26/06","hora":"22:00","casa":"Nova Zelândia","fora":"Bélgica"},
+          {"id":63,"data":"27/06","hora":"13:00","casa":"Cabo Verde","fora":"Arábia Saudita"},
+          {"id":64,"data":"27/06","hora":"13:00","casa":"Uruguai","fora":"Espanha"},
+          {"id":65,"data":"27/06","hora":"16:00","casa":"Senegal","fora":"Iraque"},
+          {"id":66,"data":"27/06","hora":"16:00","casa":"Noruega","fora":"França"},
+          {"id":67,"data":"27/06","hora":"19:00","casa":"Argélia","fora":"Áustria"},
+          {"id":68,"data":"27/06","hora":"19:00","casa":"Jordânia","fora":"Argentina"},
+          {"id":69,"data":"27/06","hora":"22:00","casa":"Colômbia","fora":"Portugal"},
+          {"id":70,"data":"27/06","hora":"22:00","casa":"RD Congo","fora":"Uzbequistão"},
+          {"id":71,"data":"27/06","hora":"22:00","casa":"Croácia","fora":"Gana"},
+          {"id":72,"data":"27/06","hora":"22:00","casa":"Panamá","fora":"Inglaterra"}
+        ];
+
+        let usuarios = {};
+        let currentUser = null;
+
+        function loadData() {
+            if (localStorage.getItem('jogos')) jogos = JSON.parse(localStorage.getItem('jogos'));
+            if (localStorage.getItem('usuarios')) usuarios = JSON.parse(localStorage.getItem('usuarios'));
+        }
+
+        function saveData() {
+            localStorage.setItem('jogos', JSON.stringify(jogos));
+            localStorage.setItem('usuarios', JSON.stringify(usuarios));
+        }
+
+        function isMatchStarted(jogo) {
+            const [dia, mes] = jogo.data.split('/').map(Number);
+            const now = new Date(2026, 5, 9); // Junho = 5
+            const matchDate = new Date(2026, mes-1, dia);
+            return now > matchDate;
+        }
+
+        function login() {
+            const name = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value;
+            if (!name) return alert("Digite seu nome!");
+
+            currentUser = name;
+            if (!usuarios[name]) {
+                usuarios[name] = {password: pass || "123", palpites: [], nome: name};
+            } else if (usuarios[name].password !== pass && pass !== "") {
+                return alert("Senha errada!");
+            }
+            saveData();
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            if (Object.keys(usuarios).length < 3) document.getElementById('adminBtn').classList.remove('hidden');
+            showTab(2);
+        }
+
+        function showTab(n) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab'+n).classList.add('active');
+            if (n===2) renderJogos();
+            if (n===3) renderRanking();
+            if (n===4) renderAdmin();
+        }
+
+        function renderJogos() {
+            const tbody = document.getElementById('jogosBody');
+            tbody.innerHTML = '';
+            jogos.forEach(j => {
+                const palpite = usuarios[currentUser]?.palpites.find(p => p.id === j.id) || {casa:'', fora:''};
+                const started = isMatchStarted(j);
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${j.data} ${j.hora}</td>
+                    <td>${j.casa} × ${j.fora}</td>
+                    <td><input id="pc${j.id}" type="number" value="${palpite.casa}" min="0" style="width:60px" ${started ? 'disabled' : ''}> × 
+                        <input id="pf${j.id}" type="number" value="${palpite.fora}" min="0" style="width:60px" ${started ? 'disabled' : ''}></td>
+                    <td><button onclick="savePalpite(${j.id})" ${started ? 'disabled' : ''}>${started ? 'Jogo iniciado' : 'Salvar'}</button></td>
+                `;
+                if (started) row.classList.add('past');
+                tbody.appendChild(row);
+            });
+        }
+
+        function savePalpite(id) {
+            const jogo = jogos.find(j => j.id === id);
+            if (isMatchStarted(jogo)) return alert("Este jogo já começou!");
+            const casa = parseInt(document.getElementById('pc'+id).value) || 0;
+            const fora = parseInt(document.getElementById('pf'+id).value) || 0;
+            let palpites = usuarios[currentUser].palpites;
+            let idx = palpites.findIndex(p => p.id === id);
+            if (idx >= 0) palpites[idx] = {id, casa, fora};
+            else palpites.push({id, casa, fora});
+            saveData();
+            alert("✅ Palpite salvo!");
+            renderJogos();
+            renderRanking();
+        }
+
+        function calcularPontos(user) {
+            let pts = 0;
+            user.palpites.forEach(p => {
+                const jogo = jogos.find(j => j.id === p.id);
+                if (!jogo || jogo.casaG == null) return;
+                const palRes = p.casa > p.fora ? 1 : (p.casa < p.fora ? -1 : 0);
+                const realRes = jogo.casaG > jogo.foraG ? 1 : (jogo.casaG < jogo.foraG ? -1 : 0);
+                if (palRes === realRes) {
+                    pts += 3;
+                    if (p.casa === jogo.casaG && p.fora === jogo.foraG) pts += 3;
+                }
+            });
+            return pts;
+        }
+
+        function renderRanking() {
+            const tbody = document.getElementById('rankingBody');
+            tbody.innerHTML = '';
+            const rank = Object.values(usuarios).map(u => ({nome: u.nome, pts: calcularPontos(u)})).sort((a,b) => b.pts - a.pts);
+            rank.forEach((u,i) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td>${i+1}</td><td>${u.nome}</td><td><b>${u.pts}</b></td>`;
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderAdmin() {
+            const tbody = document.getElementById('adminBody');
+            tbody.innerHTML = '';
+            jogos.forEach(j => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${j.data} ${j.hora}</td>
+                    <td>${j.casa} × ${j.fora}</td>
+                    <td><input id="rc${j.id}" type="number" value="${j.casaG||''}" min="0" style="width:60px"> × 
+                        <input id="rf${j.id}" type="number" value="${j.foraG||''}" min="0" style="width:60px"></td>
+                    <td><button onclick="saveResult(${j.id})">Salvar</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function saveResult(id) {
+            const casa = parseInt(document.getElementById('rc'+id).value) || 0;
+            const fora = parseInt(document.getElementById('rf'+id).value) || 0;
+            const jogo = jogos.find(j => j.id === id);
+            if (jogo) { jogo.casaG = casa; jogo.foraG = fora; }
+            saveData();
+            alert("Resultado atualizado!");
+            renderRanking();
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify({jogos, usuarios}, null, 2);
+            const blob = new Blob([dataStr], {type: 'application/json'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'bolao-backup.json';
+            a.click();
+        }
+
+        function importData() {
+            const inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = '.json';
+            inp.onchange = e => {
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    try {
+                        const data = JSON.parse(ev.target.result);
+                        if (data.jogos) jogos = data.jogos;
+                        if (data.usuarios) usuarios = data.usuarios;
+                        saveData();
+                        alert("Importado com sucesso!");
+                        renderJogos();
+                    } catch(err){ alert("Erro no arquivo"); }
+                };
+                reader.readAsText(e.target.files[0]);
+            };
+            inp.click();
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
